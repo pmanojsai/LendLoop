@@ -198,3 +198,87 @@ export const myRole = query({
     return user ? user.role : null;
   },
 });
+
+/**
+ * Invoked by the Svix-verified POST /api/webhooks/clerk endpoint on user.updated.
+ * Never mutates user.role.
+ */
+export const syncFromClerkWebhookInternal = internalMutation({
+  args: {
+    clerkId: v.string(),
+    email: v.string(),
+    displayName: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const existing = await ctx.db
+      .query("users")
+      .withIndex("by_clerkId", (q) => q.eq("clerkId", args.clerkId))
+      .unique();
+    if (!existing) {
+      return { updated: false };
+    }
+    await ctx.db.patch(existing._id, {
+      email: args.email.trim().toLowerCase() || existing.email,
+      displayName: args.displayName.trim().slice(0, 80) || existing.displayName,
+      updatedAt: Date.now(),
+    });
+    return { updated: true };
+  },
+});
+
+/**
+ * Invoked by the Svix-verified POST /api/webhooks/clerk endpoint on user.deleted.
+ * Scrubs PII, revokes Trusted Lender status, hides tools, and cancels pending requests
+ * while preserving loan/audit referential integrity.
+ */
+export const scrubDeletedClerkUserInternal = internalMutation({
+  args: {
+    clerkId: v.string(),
+  },
+  handler: async (ctx, args) => {
+    const user = await ctx.db
+      .query("users")
+      .withIndex("by_clerkId", (q) => q.eq("clerkId", args.clerkId))
+      .unique();
+    if (!user) {
+      return { scrubbed: false };
+    }
+
+    const now = Date.now();
+    await ctx.db.patch(user._id, {
+      email: `deleted+${user._id}@redacted.local`,
+      displayName: "Deleted Neighbor",
+      trustedLender: false,
+      role: "user",
+      updatedAt: now,
+    });
+
+    const userTools = await ctx.db
+      .query("tools")
+      .withIndex("by_owner", (q) => q.eq("ownerId", user._id))
+      .collect();
+    for (const tool of userTools) {
+      await ctx.db.patch(tool._id, { available: false, updatedAt: now });
+    }
+
+    const borrowedPending = await ctx.db
+      .query("loans")
+      .withIndex("by_borrower", (q) => q.eq("borrowerId", user._id))
+      .collect();
+    for (const loan of borrowedPending) {
+      if (loan.status === "pending") {
+        await ctx.db.patch(loan._id, { status: "cancelled", updatedAt: now });
+      }
+    }
+
+    await writeAuditLog(ctx, {
+      actor: null,
+      action: "user.pii_scrubbed_on_delete",
+      targetType: "user",
+      targetId: user._id,
+      metadata: { toolsDeactivated: userTools.length },
+    });
+
+    return { scrubbed: true };
+  },
+});
