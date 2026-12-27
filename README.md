@@ -229,11 +229,28 @@ curl -i https://<your-deployment>.convex.site/api/n8n/overdue-loans
 
 ---
 
-## What I Would Change to Run This in Production
+## Production Hardening Built Into This Repo
 
-1. **Secrets management & rotation**: Replace `.env` / `N8N_BLOCK_ENV_ACCESS_IN_NODE=false` with a secret manager (AWS Secrets Manager or Vault) and support dual-secret HMAC key rotation (`current` + `previous`) with zero downtime.
-2. **Real notification delivery & consent**: Wire n8n to dedicated Email/SMS/Slack credential nodes (e.g., SES/Postmark/Resend) with verified sender domains, opt-out preferences, and a minimal PII lookup gated behind scoped credentials rather than passing emails in general logs.
-3. **Observability & alerting**: Send structured JSON logs, traces, and metrics to **Sentry** and **Datadog** (correlation IDs across Next.js → Convex → n8n), plus pager alerts when `auditLogs` records `n8n.workflow_failed` or webhook retry exhaustion.
-4. **Dead-letter queue (DLQ) & replay UI**: Add a retry queue for failed outbound webhooks and a one-click replay button inside `/admin` rather than relying on manual inspection.
-5. **Identity lifecycle & abuse controls**: Subscribe to Clerk webhooks (`user.deleted`, `user.updated`) to scrub/update user records promptly, enforce MFA for `admin` accounts, add per-user rate limiting on borrow requests and listings, and serve n8n behind private networking/TLS with queue mode (Redis + Postgres) instead of local SQLite.
-6. **Compliance & retention**: Add explicit data-retention jobs to prune old `automationEvents` / `auditLogs`, document RBAC access reviews, and add automated Playwright + Convex integration tests in CI (GitHub Actions).
+Beyond the core take-home requirements, LendLoop ships with production-oriented controls:
+
+- **Zero-downtime HMAC key rotation**: `verifySignedRequest()` accepts both `LENDLOOP_HMAC_SECRET` (current) and optional `LENDLOOP_HMAC_SECRET_PREVIOUS` so secrets rotate cleanly without dropping in-flight webhooks.
+- **Clerk identity lifecycle webhook (`POST /api/webhooks/clerk`)**: Svix HMAC-SHA256 verified using pure Web Crypto. Handles `user.updated` (profile sync without role escalation) and `user.deleted` (PII scrubbing, Trusted Lender revocation, tool deactivation, pending loan cancellation while keeping audit integrity).
+- **Per-user rate limiting**: Transactional fixed-window counters (`rateLimits` table) cap `tools.create` (10/hour) and `loans.requestLoan` (15/hour).
+- **Structured JSON logging & tracing**: `convex/lib/logger.ts` emits Datadog/CloudWatch-compatible JSON logs with automatic PII/secret redaction and propagates `X-LendLoop-Correlation-Id`.
+- **Dead-letter webhook replay**: Admins can manually replay failed loan webhooks right from `/admin` (`loans.retryLoanWebhook`), recorded in `auditLogs`.
+- **Health checks & resilience**: `GET /api/health` on both Next.js (`src/app/api/health/route.ts`) and Convex (`convex/http.ts`), plus Next.js `error.tsx`, `not-found.tsx`, and `loading.tsx` boundaries.
+- **Container & header hardening**: Non-root multi-stage [Dockerfile](Dockerfile) (`output: "standalone"`, `HEALTHCHECK`), [n8n/docker-compose.prod.yml](n8n/docker-compose.prod.yml) (PostgreSQL-backed n8n with `no-new-privileges:true`, execution pruning, and healthchecks), plus **CSP** and **HSTS** headers in `next.config.ts`.
+
+### Secret Rotation Runbook (Zero Downtime)
+1. Generate a new 32-byte secret: `openssl rand -hex 32`.
+2. Move the current secret to `LENDLOOP_HMAC_SECRET_PREVIOUS` in Convex:
+   `npx convex env set LENDLOOP_HMAC_SECRET_PREVIOUS <old_secret>`
+3. Set the new secret as `LENDLOOP_HMAC_SECRET` in Convex and update `n8n/.env`, then restart n8n (`docker compose -f docker-compose.prod.yml up -d`).
+4. After 10 minutes (twice the 5-min replay window), remove `LENDLOOP_HMAC_SECRET_PREVIOUS`.
+
+## What Remains for Full Live Production Deployment
+
+1. **Managed secrets & KMS**: Inject secrets from AWS Secrets Manager / Vault rather than `.env` files, and migrate n8n Code nodes to native credential nodes where supported so `N8N_BLOCK_ENV_ACCESS_IN_NODE=true` can be enabled.
+2. **Real notification delivery & consent**: Connect n8n to SES / Postmark / Resend with verified sender domains and user notification preferences.
+3. **Observability & paging**: Forward structured JSON logs to **Sentry** / **Datadog** with uptime monitors pointing at both `/api/health` endpoints and alert rules on `n8n.workflow_failed`.
+4. **TLS, queue mode & E2E CI**: Place n8n behind a TLS reverse proxy (Caddy/ALB) with Redis queue workers for high throughput, enforce MFA for admin accounts in Clerk, and add Playwright E2E + live Convex staging tests to GitHub Actions.
