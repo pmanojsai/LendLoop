@@ -382,24 +382,24 @@ export default function AdminPage() {
               Append-only Audit Log
             </p>
             <div className="mt-2 overflow-x-auto rounded-xl border border-line">
-              <table className="w-full min-w-[440px] text-left text-[11.5px]">
+              <table className="w-full text-left text-[11px]">
                 <thead className="border-b border-line bg-[#f7f6f1] text-[10px] uppercase tracking-wider text-muted">
                   <tr>
-                    <th className="px-3.5 py-2 font-semibold">Audit</th>
-                    <th className="px-2.5 py-2 font-semibold">Status</th>
-                    <th className="px-2.5 py-2 font-semibold">Target</th>
-                    <th className="px-3.5 py-2 text-right font-semibold">Date</th>
+                    <th className="px-3 py-2 font-semibold">Audit</th>
+                    <th className="px-2 py-2 font-semibold">Status</th>
+                    <th className="px-2 py-2 font-semibold">Target</th>
+                    <th className="px-3 py-2 text-right font-semibold">Date</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-line">
                   {(auditLogs ?? []).slice(0, 5).map((log) => (
                     <tr key={log._id} className="hover:bg-[#faf9f6]">
-                      <td className="px-3.5 py-2.5 font-mono text-ink">
+                      <td className="px-3 py-2.5 font-mono text-ink break-words">
                         {log.action}
                       </td>
-                      <td className="px-2.5 py-2.5">
+                      <td className="px-2 py-2.5">
                         <span
-                          className={`rounded-full border px-2 py-0.5 text-[10.5px] font-medium ${
+                          className={`rounded-full border px-2 py-0.5 text-[10px] font-medium ${
                             log.actorRole === "admin"
                               ? "border-emerald-200 bg-[#eaf6f0] text-[#1b6d4c]"
                               : "border-[#edd096] bg-[#fef3dc] text-[#9f5607]"
@@ -408,10 +408,10 @@ export default function AdminPage() {
                           {log.actorRole}
                         </span>
                       </td>
-                      <td className="px-2.5 py-2.5 font-mono text-muted">
+                      <td className="px-2 py-2.5 font-mono text-muted break-words">
                         {log.targetType}:{log.targetId.slice(0, 10)}
                       </td>
-                      <td className="px-3.5 py-2.5 text-right text-muted">
+                      <td className="whitespace-nowrap px-3 py-2.5 text-right text-muted">
                         {formatRelativeTime(log.createdAt)}
                       </td>
                     </tr>
