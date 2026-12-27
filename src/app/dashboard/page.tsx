@@ -269,7 +269,7 @@ export default function DashboardPage() {
       <div className="mx-auto max-w-6xl px-4 py-10 sm:px-6">
         <div className="grid gap-8 lg:grid-cols-12">
         {/* Left Sidebar (Desktop) */}
-        <aside className="lg:col-span-3">
+        <aside className="min-w-0 lg:col-span-3">
           <div className="sticky top-24 space-y-5">
             <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4 shadow-card lg:block lg:p-5">
               <div className="flex items-center gap-3">
@@ -352,7 +352,7 @@ export default function DashboardPage() {
         </aside>
 
         {/* Main Workspace Panel */}
-        <section className="lg:col-span-9">
+        <section className="min-w-0 lg:col-span-9">
           {/* BROWSE TOOLS */}
           {activeTab === "browse" && (
             <div>
@@ -738,8 +738,8 @@ export default function DashboardPage() {
                       key={loan._id}
                       className="rounded-2xl border border-line bg-surface p-6 shadow-card"
                     >
-                      <div className="flex flex-wrap items-center justify-between gap-4">
-                        <div className="flex items-center gap-4">
+                      <div className="flex min-w-0 flex-wrap items-center justify-between gap-4">
+                        <div className="flex min-w-0 items-center gap-3 sm:gap-4">
                           <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl border border-line/70 bg-pedestal">
                             {/* eslint-disable-next-line @next/next/no-img-element */}
                             <img
