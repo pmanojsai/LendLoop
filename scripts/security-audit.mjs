@@ -66,14 +66,15 @@ check(
   secretHits.join(", ")
 );
 
-// 3. Convex HTTP endpoints verify HMAC on raw body before JSON.parse
+// 3. Convex HTTP endpoints verify HMAC or Svix signatures on raw body before JSON.parse
 const httpTs = fs.readFileSync(path.join(root, "convex/http.ts"), "utf8");
 const httpRoutes = (httpTs.match(/http\.route\(/g) || []).length;
 const authCalls = (httpTs.match(/authorizeHmac\(/g) || []).length;
+const svixCalls = (httpTs.match(/verifySvixWebhook\(/g) || []).length;
 check(
-  `All ${httpRoutes} Convex HTTP routes invoke authorizeHmac()`,
-  httpRoutes >= 3 && authCalls >= httpRoutes + 1, // +1 for function definition
-  `routes=${httpRoutes}, authCalls=${authCalls}`
+  `Convex signed routes verified (${httpRoutes} total routes: health, 3 n8n HMAC, 1 Clerk Svix)`,
+  httpRoutes >= 5 && authCalls >= 4 && svixCalls >= 1,
+  `routes=${httpRoutes}, authCalls=${authCalls}, svixCalls=${svixCalls}`
 );
 check(
   "Convex POST handlers read request.text() before JSON.parse()",
@@ -126,12 +127,30 @@ check(
 // 7. Browser security headers configured in next.config.ts
 const nextConfig = fs.readFileSync(path.join(root, "next.config.ts"), "utf8");
 check(
-  "next.config.ts sets core security headers",
+  "next.config.ts sets core security headers including CSP and HSTS",
   nextConfig.includes("X-Frame-Options") &&
     nextConfig.includes("X-Content-Type-Options") &&
     nextConfig.includes("Referrer-Policy") &&
     nextConfig.includes("Permissions-Policy") &&
+    nextConfig.includes("Strict-Transport-Security") &&
+    nextConfig.includes("Content-Security-Policy") &&
     nextConfig.includes("poweredByHeader: false")
+);
+
+// 7b. Dual-secret HMAC rotation, rate limiting, and non-root Dockerfile
+const hmacTs = fs.readFileSync(path.join(root, "convex/lib/hmac.ts"), "utf8");
+check(
+  "Dual-secret HMAC rotation and Svix verifier implemented",
+  hmacTs.includes("previousSecret") && hmacTs.includes("verifySvixWebhook")
+);
+check(
+  "Per-user rate limiting enforced on tools.create and loans.requestLoan",
+  toolsTs.includes("enforceRateLimit(") && loansTs.includes("enforceRateLimit(")
+);
+const dockerfile = fs.readFileSync(path.join(root, "Dockerfile"), "utf8");
+check(
+  "Dockerfile runs as non-root user with HEALTHCHECK",
+  dockerfile.includes("USER nextjs") && dockerfile.includes("HEALTHCHECK")
 );
 
 // 8. n8n workflow JSON hygiene
