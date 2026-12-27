@@ -6,8 +6,6 @@ import { Show } from "@clerk/nextjs";
 import { useQuery } from "convex/react";
 import {
   ArrowRight,
-  Bell,
-  CheckCircle2,
   Lock,
   Repeat2,
   Search,
@@ -21,6 +19,8 @@ import {
   TOOL_CATEGORY_LABELS,
   type ToolCategory,
 } from "@convex/lib/validation";
+import TiltCard from "@/components/TiltCard";
+import WorkflowDeck3D from "@/components/WorkflowDeck3D";
 import {
   CategoryBadge,
   CategoryIcon,
@@ -53,7 +53,7 @@ export default function PublicHomePage() {
       {/* Hero with subtle grid & workflow preview card */}
       <section className="bg-grid-subtle border-b border-line">
         <div className="mx-auto grid max-w-7xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:py-24">
-          <div className="lg:col-span-7">
+          <div className="animate-rise lg:col-span-7">
             <span className="inline-flex items-center gap-1.5 rounded-full border border-brand/15 bg-brand-soft px-3 py-1 text-xs font-semibold text-brand">
               <Sparkles className="h-3.5 w-3.5" />
               Neighborhood Tool-Lending Board
@@ -75,7 +75,7 @@ export default function PublicHomePage() {
               <Show when="signed-out">
                 <Link
                   href="/sign-up"
-                  className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-medium text-white shadow-sm transition hover:bg-brand-hover"
+                  className="btn-sheen inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-medium text-white shadow-sm transition hover:bg-brand-hover"
                 >
                   Sign in to lend or borrow
                   <ArrowRight className="h-4 w-4" />
@@ -85,7 +85,7 @@ export default function PublicHomePage() {
               <Show when="signed-in">
                 <Link
                   href="/dashboard"
-                  className="inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-medium text-white shadow-sm transition hover:bg-brand-hover"
+                  className="btn-sheen inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-medium text-white shadow-sm transition hover:bg-brand-hover"
                 >
                   Open dashboard
                   <ArrowRight className="h-4 w-4" />
@@ -118,73 +118,9 @@ export default function PublicHomePage() {
             </div>
           </div>
 
-          {/* Right visual card */}
+          {/* Right interactive 3D workflow deck */}
           <div className="lg:col-span-5">
-            <div className="rounded-2xl border border-line bg-surface p-6 shadow-float">
-              <div className="flex items-center justify-between border-b border-line pb-4">
-                <div>
-                  <p className="text-xs font-semibold uppercase tracking-wider text-muted">
-                    Automated Workflow
-                  </p>
-                  <p className="mt-0.5 text-sm font-semibold text-ink">
-                    End-to-end loan lifecycle
-                  </p>
-                </div>
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-1 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200">
-                  <span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />
-                  Verified
-                </span>
-              </div>
-
-              <ol className="mt-5 space-y-4">
-                {[
-                  {
-                    icon: Wrench,
-                    title: "Borrow request submitted",
-                    sub: "Validated date range & overlap check in Convex",
-                    tag: "RBAC",
-                  },
-                  {
-                    icon: Lock,
-                    title: "Signed webhook → n8n",
-                    sub: "HMAC-SHA256 + 5-min timestamp replay defense",
-                    tag: "POST",
-                  },
-                  {
-                    icon: Bell,
-                    title: "Daily overdue reminders",
-                    sub: "Idempotent write-back avoids duplicate alerts",
-                    tag: "CRON",
-                  },
-                  {
-                    icon: CheckCircle2,
-                    title: "Marked returned & audited",
-                    sub: "Availability restored, full event trail logged",
-                    tag: "DONE",
-                  },
-                ].map((step) => {
-                  const Icon = step.icon;
-                  return (
-                    <li key={step.title} className="flex items-start gap-3">
-                      <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-soft text-brand ring-1 ring-brand/10">
-                        <Icon className="h-4 w-4" />
-                      </span>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex items-center justify-between gap-2">
-                          <p className="text-sm font-medium text-ink">
-                            {step.title}
-                          </p>
-                          <span className="rounded bg-surface-muted px-1.5 py-0.5 font-mono text-[10px] font-semibold text-muted">
-                            {step.tag}
-                          </span>
-                        </div>
-                        <p className="mt-0.5 text-xs text-muted">{step.sub}</p>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ol>
-            </div>
+            <WorkflowDeck3D />
           </div>
         </div>
       </section>
@@ -266,30 +202,33 @@ export default function PublicHomePage() {
           </div>
         ) : (
           <ul className="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {filteredTools.map((tool) => (
+            {filteredTools.map((tool, idx) => (
               <li
                 key={tool._id}
-                className="group flex items-start gap-3.5 rounded-2xl border border-line bg-surface p-5 shadow-card transition hover:-translate-y-0.5 hover:border-brand/25"
+                className="animate-rise"
+                style={{ animationDelay: `${Math.min(idx * 55, 330)}ms` }}
               >
-                <span
-                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 ${CategoryTone(tool.category)}`}
-                >
-                  <CategoryIcon category={tool.category} className="h-5 w-5" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-start justify-between gap-2">
-                    <span className="truncate font-semibold text-ink">
-                      {tool.name}
-                    </span>
-                    <span
-                      className="mt-1.5 h-2 w-2 shrink-0 rounded-full bg-emerald-500"
-                      title="Available"
-                    />
+                <TiltCard className="flex items-start gap-3.5 rounded-2xl border border-line bg-surface p-5 shadow-card hover:border-brand/30">
+                  <span
+                    className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ring-1 ${CategoryTone(tool.category)}`}
+                  >
+                    <CategoryIcon category={tool.category} className="h-5 w-5" />
+                  </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <span className="truncate font-semibold text-ink">
+                        {tool.name}
+                      </span>
+                      <span
+                        className="animate-live-dot mt-1.5 h-2 w-2 shrink-0 rounded-full bg-emerald-500"
+                        title="Available"
+                      />
+                    </div>
+                    <div className="mt-2">
+                      <CategoryBadge category={tool.category} />
+                    </div>
                   </div>
-                  <div className="mt-2">
-                    <CategoryBadge category={tool.category} />
-                  </div>
-                </div>
+                </TiltCard>
               </li>
             ))}
           </ul>
