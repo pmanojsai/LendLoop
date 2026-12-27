@@ -27,6 +27,7 @@ import {
   type ToolCondition,
 } from "@convex/lib/validation";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import TiltCard from "@/components/TiltCard";
 import ToastContainer, { type ToastMessage } from "@/components/Toast";
 import {
   AutomationTimeline,
@@ -422,11 +423,16 @@ export default function DashboardPage() {
                 </div>
               ) : (
                 <div className="mt-6 grid gap-4 sm:grid-cols-2">
-                  {filteredTools.map((tool) => (
+                  {filteredTools.map((tool, idx) => (
                     <article
                       key={tool._id}
-                      className="flex flex-col justify-between rounded-2xl border border-line bg-surface p-5 shadow-card transition hover:border-brand/25"
+                      className="animate-rise"
+                      style={{ animationDelay: `${Math.min(idx * 50, 300)}ms` }}
                     >
+                      <TiltCard
+                        maxTilt={4}
+                        className="flex h-full flex-col justify-between rounded-2xl border border-line bg-surface p-5 shadow-card hover:border-brand/30"
+                      >
                       <div>
                         <div className="flex items-start justify-between gap-3">
                           <span
@@ -485,12 +491,13 @@ export default function DashboardPage() {
                             onClick={() =>
                               setRequestTarget({ _id: tool._id, name: tool.name })
                             }
-                            className="rounded-xl bg-brand px-3.5 py-2 text-xs font-medium text-white transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-muted cursor-pointer"
+                            className="btn-sheen rounded-xl bg-brand px-3.5 py-2 text-xs font-medium text-white transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-muted cursor-pointer"
                           >
                             {tool.available ? "Request" : "Unavailable"}
                           </button>
                         )}
                       </div>
+                      </TiltCard>
                     </article>
                   ))}
                 </div>
@@ -821,7 +828,7 @@ export default function DashboardPage() {
         >
           <form
             onSubmit={handleSaveTool}
-            className="w-full max-w-lg rounded-2xl border border-line bg-surface p-6 shadow-float"
+            className="animate-modal-in w-full max-w-lg rounded-2xl border border-line bg-surface p-6 shadow-float"
           >
             <div className="flex items-start justify-between gap-2">
               <div>
@@ -973,7 +980,7 @@ export default function DashboardPage() {
         >
           <form
             onSubmit={handleSubmitBorrowRequest}
-            className="w-full max-w-md rounded-2xl border border-line bg-surface p-6 shadow-float"
+            className="animate-modal-in w-full max-w-md rounded-2xl border border-line bg-surface p-6 shadow-float"
           >
             <div className="flex items-start justify-between gap-2">
               <div>
