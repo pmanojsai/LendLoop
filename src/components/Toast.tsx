@@ -45,7 +45,7 @@ export default function ToastContainer({
         return (
           <div
             key={toast.id}
-            className={`flex items-start gap-3 rounded-xl border px-4 py-3 text-sm shadow-float ${style}`}
+            className={`animate-toast-in flex items-start gap-3 rounded-xl border px-4 py-3 text-sm shadow-float ${style}`}
           >
             <Icon className={`mt-0.5 h-4 w-4 shrink-0 ${iconColor}`} />
             <span className="flex-1 leading-snug">{toast.text}</span>
