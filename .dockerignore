@@ -1,0 +1,10 @@
+node_modules
+.next
+.git
+.env
+.env.*
+!.env.example
+n8n/data
+n8n/.env
+coverage
+*.log
