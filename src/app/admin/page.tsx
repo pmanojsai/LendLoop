@@ -156,7 +156,7 @@ export default function AdminPage() {
             <ShieldCheck className="h-3.5 w-3.5 text-brand" />
             Administrator Workspace
           </p>
-          <h1 className="mt-2 font-serif text-[36px] font-semibold leading-tight tracking-[-0.02em] text-ink">
+          <h1 className="mt-2 font-serif text-[28px] font-semibold leading-tight tracking-[-0.02em] text-ink sm:text-[36px]">
             Operations &amp; Security Console
           </h1>
           <p className="mt-1 text-sm text-muted">
@@ -166,7 +166,7 @@ export default function AdminPage() {
         </div>
 
         {/* 4 KPI cards matching Image 4 */}
-        <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+        <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
           {[
             {
               label: "Total Listings",
@@ -260,7 +260,7 @@ export default function AdminPage() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="w-full min-w-[620px] text-left text-sm">
               <thead className="border-b border-line bg-[#f7f6f1] text-[11px] uppercase tracking-[0.06em] text-muted">
                 <tr>
                   <th className="px-6 py-3 font-semibold">Member</th>
@@ -453,7 +453,7 @@ export default function AdminPage() {
             {(auditLogs ?? []).length === 0 ? (
               <p className="p-6 text-sm text-muted">No audit events recorded yet.</p>
             ) : (
-              <table className="w-full text-left text-[13px]">
+              <table className="w-full min-w-[600px] text-left text-[13px]">
                 <thead className="border-b border-line bg-[#f7f6f1] text-[11px] uppercase tracking-[0.06em] text-muted">
                   <tr>
                     <th className="px-6 py-3 font-semibold">Action</th>
