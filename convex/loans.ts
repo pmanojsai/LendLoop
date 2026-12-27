@@ -9,6 +9,7 @@ import { internal } from "./_generated/api";
 import type { Doc, Id } from "./_generated/dataModel";
 import type { QueryCtx } from "./_generated/server";
 import { requireAdmin, requireCurrentUser, writeAuditLog } from "./lib/auth";
+import { enforceRateLimit } from "./lib/rateLimit";
 import {
   canTransitionLoanStatus,
   dateRangesOverlap,
@@ -92,6 +93,14 @@ export const requestLoan = mutation({
   },
   handler: async (ctx, args) => {
     const borrower = await requireCurrentUser(ctx);
+
+    await enforceRateLimit(ctx, {
+      userId: borrower._id,
+      scope: "loan.request",
+      maxRequests: 15,
+      windowMs: 60 * 60 * 1000,
+    });
+
     const tool = await ctx.db.get(args.toolId);
     if (!tool) {
       throw new ConvexError("Tool listing not found.");
@@ -467,5 +476,62 @@ export const recordSystemErrorAuditInternal = internalMutation({
       },
     });
     return { ok: true };
+  },
+});
+
+/**
+ * Admin dead-letter replay mutation: re-schedules a webhook notification
+ * for a loan whose previous delivery failed.
+ */
+export const retryLoanWebhook = mutation({
+  args: {
+    loanId: v.id("loans"),
+  },
+  handler: async (ctx, args) => {
+    const admin = await requireAdmin(ctx);
+    const loan = await ctx.db.get(args.loanId);
+    if (!loan) {
+      throw new ConvexError("Loan not found.");
+    }
+
+    const eventType =
+      loan.status === "pending"
+        ? "loan.requested"
+        : loan.status === "approved"
+          ? "loan.approved"
+          : loan.status === "declined"
+            ? "loan.declined"
+            : loan.status === "cancelled"
+              ? "loan.cancelled"
+              : "loan.returned";
+
+    const replayKey = `replay:${loan._id}:${loan.status}:${Date.now()}`;
+
+    await ctx.scheduler.runAfter(0, internal.notifications.dispatchLoanEvent, {
+      loanId: loan._id,
+      eventType,
+      idempotencyKey: replayKey,
+    });
+
+    await writeAuditLog(ctx, {
+      actor: admin,
+      action: "webhook.manual_replay",
+      targetType: "loan",
+      targetId: loan._id,
+      metadata: { eventType },
+    });
+
+    return { ok: true, replayKey };
+  },
+});
+
+/**
+ * Lightweight database readiness probe used by GET /api/health.
+ */
+export const healthCheckInternal = internalQuery({
+  args: {},
+  handler: async (ctx) => {
+    await ctx.db.query("tools").take(1);
+    return { dbReady: true };
   },
 });
