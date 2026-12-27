@@ -44,7 +44,7 @@ export default function ConfirmDialog({
       aria-modal="true"
       aria-labelledby="confirm-dialog-title"
     >
-      <div className="w-full max-w-md rounded-2xl border border-line bg-surface p-6 shadow-float">
+      <div className="animate-modal-in w-full max-w-md rounded-2xl border border-line bg-surface p-6 shadow-float">
         <div className="flex items-start justify-between gap-3">
           <div className="flex items-start gap-3">
             <span
