@@ -30,7 +30,11 @@ describe("HMAC signing & replay protection", () => {
       secret,
       nowSec: nowSec + 30,
     });
-    assert.deepEqual(result, { ok: true, timestampSec: nowSec });
+    assert.deepEqual(result, {
+      ok: true,
+      timestampSec: nowSec,
+      matchedKey: "current",
+    });
     assert.equal(HMAC_HEADERS.signature, "x-lendloop-signature");
   });
 
