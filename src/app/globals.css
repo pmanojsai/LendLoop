@@ -27,19 +27,150 @@ body {
 
 .bg-grid-subtle {
   background-image:
+    radial-gradient(circle at 78% 22%, rgba(26, 107, 86, 0.08), transparent 42%),
+    radial-gradient(circle at 12% 85%, rgba(15, 61, 50, 0.06), transparent 36%),
     linear-gradient(to right, rgba(15, 61, 50, 0.04) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(15, 61, 50, 0.04) 1px, transparent 1px);
-  background-size: 28px 28px;
+  background-size: auto, auto, 28px 28px, 28px 28px;
 }
 
 .shadow-card {
   box-shadow:
     0 1px 2px rgba(17, 22, 19, 0.04),
-    0 4px 14px rgba(17, 22, 19, 0.03);
+    0 6px 18px rgba(17, 22, 19, 0.04);
 }
 
 .shadow-float {
   box-shadow:
-    0 10px 30px rgba(17, 22, 19, 0.08),
-    0 2px 6px rgba(17, 22, 19, 0.04);
+    0 18px 42px -8px rgba(15, 61, 50, 0.14),
+    0 4px 12px rgba(17, 22, 19, 0.05);
+}
+
+/* Purposeful Motion System ----------------------------------------------- */
+
+/* 1. Spatial entrance — guides scan order from headline → CTA → proof */
+@keyframes ll-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-rise {
+  animation: ll-rise 0.55s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 2. Foreground modal anchor — feels physically lifted onto the screen */
+@keyframes ll-modal-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 12px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-modal-in {
+  animation: ll-modal-in 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 3. Peripheral toast slide — informs without hijacking reading focus */
+@keyframes ll-toast-in {
+  from {
+    opacity: 0;
+    transform: translate3d(18px, 8px, 0) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.animate-toast-in {
+  animation: ll-toast-in 0.32s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* 4. Live availability pulse — communicates real-time Convex sync */
+@keyframes ll-pulse-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.55);
+  }
+  70% {
+    box-shadow: 0 0 0 7px rgba(16, 185, 129, 0);
+  }
+  100% {
+    box-shadow: 0 0 0 0 rgba(16, 185, 129, 0);
+  }
+}
+
+.animate-live-dot {
+  animation: ll-pulse-ring 2.2s cubic-bezier(0.25, 0.46, 0.45, 0.94) infinite;
+}
+
+/* 5. Gentle hover depth float for the 3D hero workflow deck */
+@keyframes ll-float-slow {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -6px, 0);
+  }
+}
+
+.animate-float-slow {
+  animation: ll-float-slow 6s ease-in-out infinite;
+}
+
+/* 6. Tactile specular sheen on primary actions — rewards pointer intent */
+.btn-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.btn-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    115deg,
+    transparent 20%,
+    rgba(255, 255, 255, 0.22) 48%,
+    transparent 76%
+  );
+  transform: translateX(-110%);
+  transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
+  pointer-events: none;
+}
+
+.btn-sheen:hover::after {
+  transform: translateX(110%);
+}
+
+/* 3D Perspective utilities */
+.perspective-1000 {
+  perspective: 1000px;
+}
+
+.preserve-3d {
+  transform-style: preserve-3d;
+}
+
+/* Respect user motion preferences strictly */
+@media (prefers-reduced-motion: reduce) {
+  .animate-rise,
+  .animate-modal-in,
+  .animate-toast-in,
+  .animate-live-dot,
+  .animate-float-slow {
+    animation: none !important;
+  }
+  .btn-sheen::after {
+    display: none;
+  }
 }
