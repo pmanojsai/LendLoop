@@ -205,11 +205,14 @@ No secrets are committed to Git or hardcoded inside exported workflow JSON files
 
 ## Verification & Testing
 
-### Unit Tests (no cloud credentials required)
-Tests HMAC signing, tampering rejection, 5-minute replay window, constant-time comparison, loan state machine, date validation, overlap checks, and email masking:
+### Unit Tests, n8n Contract Tests & Security Audit (no cloud credentials required)
+Tests HMAC signing, tampering rejection, 5-minute replay window, constant-time comparison, loan state machine, date validation, overlap checks, email masking, **cross-system n8n Code-node HMAC contracts**, and static security invariants:
 ```bash
-npm run test:unit
+npm run verify          # runs lint + test:unit + audit:security
+npm run test:unit       # 18 unit & n8n workflow contract tests
+npm run audit:security  # 11 static security & secret-hygiene checks
 ```
+GitHub Actions (`.github/workflows/ci.yml`) runs `npm run lint`, `npm run test:unit`, and `npm run audit:security` automatically on every push and pull request.
 
 ### Live Webhook Security Smoke Test
 Verifies missing signature (`401`), wrong HMAC (`401`), expired timestamp (`401`), valid signed GET (`200`), and duplicate idempotent POST (`deduplicated: true`) against your live Convex deployment:
