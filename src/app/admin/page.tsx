@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useMutation, useQuery } from "convex/react";
 import {
   Activity,
+  RotateCcw,
   ShieldAlert,
   ShieldCheck,
   Trash2,
@@ -35,6 +36,7 @@ export default function AdminPage() {
 
   const setTrustedLender = useMutation(api.users.setTrustedLender);
   const removeTool = useMutation(api.tools.remove);
+  const retryLoanWebhook = useMutation(api.loans.retryLoanWebhook);
 
   const showToast = (kind: "success" | "error", text: string) => {
     setNotice({ kind, text });
@@ -93,6 +95,15 @@ export default function AdminPage() {
     try {
       await removeTool({ toolId });
       showToast("success", `Removed listing "${name}".`);
+    } catch (err) {
+      showToast("error", getErrorMessage(err));
+    }
+  }
+
+  async function handleRetryWebhook(loanId: Id<"loans">) {
+    try {
+      await retryLoanWebhook({ loanId });
+      showToast("success", "Queued webhook replay for this loan.");
     } catch (err) {
       showToast("error", getErrorMessage(err));
     }
@@ -258,9 +269,20 @@ export default function AdminPage() {
                       isOverdue={loan.isOverdue}
                     />
                   </div>
-                  <span className="text-xs text-muted">
-                    {loan.startDate} → {loan.endDate}
-                  </span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-muted">
+                      {loan.startDate} → {loan.endDate}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => handleRetryWebhook(loan._id)}
+                      className="inline-flex items-center gap-1 rounded-md border border-line px-2 py-1 text-[11px] font-medium text-muted hover:bg-stone-50 hover:text-ink cursor-pointer"
+                      title="Replay latest loan webhook to n8n"
+                    >
+                      <RotateCcw className="h-3 w-3" />
+                      Replay webhook
+                    </button>
+                  </div>
                 </div>
                 <p className="mt-1 text-xs text-muted">
                   Owner: <strong className="text-ink">{loan.ownerDisplayName}</strong>{" "}
