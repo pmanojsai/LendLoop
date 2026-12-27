@@ -50,27 +50,27 @@ export default function PublicHomePage() {
   return (
     <div>
       {/* HERO — exact editorial dotted canvas + Newsreader serif */}
-      <section className="bg-dotted border-b border-line">
-        <div className="mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:py-24">
-          <div className="animate-rise lg:col-span-7">
-            <h1 className="font-serif text-[46px] font-semibold leading-[1.06] tracking-[-0.02em] text-brand sm:text-[58px]">
+      <section className="bg-dotted overflow-x-clip border-b border-line">
+        <div className="mx-auto grid max-w-6xl items-center gap-10 px-4 py-12 sm:px-6 sm:py-16 lg:grid-cols-12 lg:gap-12 lg:py-24">
+          <div className="animate-rise min-w-0 lg:col-span-7">
+            <h1 className="font-serif text-[34px] font-semibold leading-[1.08] tracking-[-0.02em] text-brand sm:text-[48px] lg:text-[56px]">
               Borrow what you need.
               <br />
               Lend what you don’t.
             </h1>
 
-            <p className="mt-5 max-w-xl text-[16px] leading-[1.6] text-muted">
+            <p className="mt-4 max-w-xl text-[15px] leading-[1.6] text-muted sm:mt-5 sm:text-[16px]">
               Share everyday tools with neighbors safely — backed by Clerk
               authentication, server-side Convex RBAC, minimal public data
               exposure, and signed n8n automation for notifications &amp; overdue
               reminders.
             </p>
 
-            <div className="mt-8 flex flex-wrap items-center gap-3">
+            <div className="mt-7 flex flex-wrap items-center gap-2.5 sm:mt-8">
               <Show when="signed-out">
                 <a
                   href="#catalog"
-                  className="btn-sheen inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-medium text-white shadow-xs transition hover:bg-brand-hover"
+                  className="btn-sheen inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-medium text-white shadow-xs transition hover:bg-brand-hover sm:w-auto"
                 >
                   Browse Neighborhood Shed
                   <ArrowRight className="h-4 w-4" />
@@ -80,43 +80,47 @@ export default function PublicHomePage() {
               <Show when="signed-in">
                 <Link
                   href="/dashboard"
-                  className="btn-sheen inline-flex items-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-medium text-white shadow-xs transition hover:bg-brand-hover"
+                  className="btn-sheen inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-5 py-3 text-sm font-medium text-white shadow-xs transition hover:bg-brand-hover sm:w-auto"
                 >
                   Browse Neighborhood Shed
                   <ArrowRight className="h-4 w-4" />
                 </Link>
               </Show>
 
-              <span className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3.5 py-2.5 text-xs font-medium text-muted">
+              <span className="inline-flex items-center gap-1.5 rounded-xl border border-line bg-surface px-3 py-2 text-xs font-medium text-muted">
                 <Check className="h-3.5 w-3.5 text-brand" />
                 HMAC-SHA256 Verified
               </span>
-              <span className="inline-flex items-center rounded-xl border border-line bg-surface px-3.5 py-2.5 text-xs font-medium text-muted">
+              <span className="inline-flex items-center rounded-xl border border-line bg-surface px-3 py-2 text-xs font-medium text-muted">
                 Zero Public PII
               </span>
             </div>
 
-            <div className="mt-10 flex flex-wrap items-center gap-7 text-xs text-muted">
+            <div className="mt-8 grid grid-cols-3 gap-3 border-t border-line pt-6 text-xs text-muted sm:mt-10 sm:flex sm:flex-wrap sm:items-center sm:gap-7 sm:border-t-0 sm:pt-0">
               <div>
-                <p className="text-[18px] font-semibold text-ink">
+                <p className="text-[17px] font-semibold text-ink sm:text-[18px]">
                   {availableTools ? availableTools.length : "—"}
                 </p>
-                <p className="mt-0.5">Tools available</p>
+                <p className="mt-0.5 leading-snug">Tools available</p>
               </div>
-              <div className="h-9 w-px bg-line" />
+              <div className="hidden h-9 w-px bg-line sm:block" />
               <div>
-                <p className="text-[15px] font-semibold text-ink">HMAC-SHA256</p>
-                <p className="mt-0.5">Dual-key security</p>
+                <p className="text-[13px] font-semibold text-ink sm:text-[15px]">
+                  HMAC-SHA256
+                </p>
+                <p className="mt-0.5 leading-snug">Dual-key security</p>
               </div>
-              <div className="h-9 w-px bg-line" />
+              <div className="hidden h-9 w-px bg-line sm:block" />
               <div>
-                <p className="text-[15px] font-semibold text-ink">Zero PII</p>
-                <p className="mt-0.5">In public queries</p>
+                <p className="text-[13px] font-semibold text-ink sm:text-[15px]">
+                  Zero PII
+                </p>
+                <p className="mt-0.5 leading-snug">In public queries</p>
               </div>
             </div>
           </div>
 
-          <div className="lg:col-span-5">
+          <div className="min-w-0 lg:col-span-5">
             <WorkflowDeck3D />
           </div>
         </div>
@@ -148,11 +152,11 @@ export default function PublicHomePage() {
           </div>
 
           {/* Category filter pills */}
-          <div className="mt-6 flex flex-wrap gap-2">
+          <div className="-mx-4 mt-5 flex gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:mt-6 sm:flex-wrap sm:overflow-visible sm:px-0">
             <button
               type="button"
               onClick={() => setSelectedCategory("all")}
-              className={`rounded-full px-3.5 py-1.5 text-xs font-medium transition cursor-pointer ${
+              className={`shrink-0 rounded-full px-3.5 py-1.5 text-xs font-medium transition cursor-pointer ${
                 selectedCategory === "all"
                   ? "bg-brand text-white"
                   : "border border-line bg-surface text-muted hover:text-ink"
@@ -165,7 +169,7 @@ export default function PublicHomePage() {
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`inline-flex items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition cursor-pointer ${
+                className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-3.5 py-1.5 text-xs font-medium transition cursor-pointer ${
                   selectedCategory === cat
                     ? "bg-brand text-white"
                     : "border border-line bg-surface text-muted hover:text-ink"
