@@ -1,19 +1,45 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-canvas: #fafaf8;
+  --color-canvas: #f7f8f6;
   --color-surface: #ffffff;
-  --color-ink: #171a18;
-  --color-muted: #5c645f;
-  --color-line: #e6e3dc;
-  --color-brand: #183a32;
-  --color-brand-hover: #122c26;
-  --color-brand-soft: #e8f1ee;
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --color-surface-muted: #f1f3ef;
+  --color-ink: #111613;
+  --color-muted: #58635c;
+  --color-line: #e2e6e1;
+  --color-brand: #0f3d32;
+  --color-brand-hover: #0a2b23;
+  --color-brand-soft: #e6f2ee;
+  --color-accent: #1a6b56;
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, -apple-system, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
 }
 
 body {
   background-color: var(--color-canvas);
   color: var(--color-ink);
   font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+  -webkit-font-smoothing: antialiased;
+}
+
+.bg-grid-subtle {
+  background-image:
+    linear-gradient(to right, rgba(15, 61, 50, 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(15, 61, 50, 0.04) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+.shadow-card {
+  box-shadow:
+    0 1px 2px rgba(17, 22, 19, 0.04),
+    0 4px 14px rgba(17, 22, 19, 0.03);
+}
+
+.shadow-float {
+  box-shadow:
+    0 10px 30px rgba(17, 22, 19, 0.08),
+    0 2px 6px rgba(17, 22, 19, 0.04);
 }
