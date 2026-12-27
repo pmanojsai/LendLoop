@@ -117,4 +117,13 @@ export default defineSchema({
     metadata: v.optional(v.string()),
     createdAt: v.number(),
   }).index("by_createdAt", ["createdAt"]),
+
+  /**
+   * Fixed-window per-user rate-limit counters for abuse protection.
+   */
+  rateLimits: defineTable({
+    key: v.string(),
+    count: v.number(),
+    windowStart: v.number(),
+  }).index("by_key", ["key"]),
 });
