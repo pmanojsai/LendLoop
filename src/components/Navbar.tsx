@@ -11,59 +11,56 @@ export default function Navbar() {
   const pathname = usePathname();
   const me = useQuery(api.users.me);
 
-  const pillItem = (href: string, active: boolean, label: string, compact = false) => (
+  const navLink = (href: string, active: boolean, label: string) => (
     <Link
       href={href}
-      className={`rounded-full font-medium transition ${
-        compact ? "flex-1 py-1.5 text-center text-xs" : "px-4 py-1.5 text-[13px]"
-      } ${
-        active
-          ? pathname === "/"
-            ? "bg-surface text-ink shadow-xs ring-1 ring-line"
-            : "bg-brand text-white shadow-xs"
-          : "text-muted hover:text-ink"
+      className={`relative px-2 py-1 text-[13.5px] font-medium transition ${
+        active ? "text-ink" : "text-muted hover:text-ink"
       }`}
     >
       {label}
+      {active && (
+        <span
+          aria-hidden="true"
+          className="absolute -bottom-1 left-1/2 h-1.5 w-1.5 -translate-x-1/2 rounded-full bg-brand-emerald"
+        />
+      )}
     </Link>
   );
 
   return (
-    <header className="sticky top-0 z-30 border-b border-line bg-surface/92 backdrop-blur-md">
+    <header className="sticky top-0 z-30 border-b border-line bg-surface/95 backdrop-blur-md">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3 px-4 sm:px-6">
         {/* Left brand */}
         <Link
           href="/"
           className="flex shrink-0 items-center gap-2 font-semibold tracking-tight text-ink sm:gap-2.5"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand text-white">
+          <span className="flex h-8 w-8 items-center justify-center rounded-lg border border-brand/20 bg-brand-soft text-brand">
             <Repeat2 className="h-4 w-4" />
           </span>
-          <span className="text-[15px] font-semibold sm:text-[16px]">
+          <span className="font-serif text-[20px] font-semibold tracking-[-0.02em]">
             LendLoop
           </span>
         </Link>
 
-        {/* Centered rounded pill navigation (tablet/desktop) */}
+        {/* Clean centered navigation with active emerald dot (Screens 2–5) */}
         <nav
           aria-label="Primary"
-          className="hidden items-center gap-0.5 rounded-full border border-line bg-canvas-alt p-1 md:flex"
+          className="hidden items-center gap-6 md:flex"
         >
-          {pillItem("/", pathname === "/", "Explore")}
-          {pillItem("/dashboard", pathname.startsWith("/dashboard"), "Dashboard")}
-          {pillItem("/admin", pathname.startsWith("/admin"), "Admin")}
+          {navLink("/", pathname === "/", "Explore")}
+          {navLink("/dashboard", pathname.startsWith("/dashboard"), "My Shed")}
+          {navLink("/admin", pathname.startsWith("/admin"), "Security")}
         </nav>
 
         {/* Right actions */}
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2.5">
           <Show when="signed-out">
             <Link
               href="/sign-in"
-              className="inline-flex items-center gap-2 rounded-full border border-line bg-surface py-1 pl-1.5 pr-3 text-xs font-medium text-ink shadow-xs transition hover:bg-canvas-alt sm:py-1.5 sm:pr-3.5 sm:text-[13px]"
+              className="inline-flex items-center rounded-full border border-[#d6c2ae] bg-surface px-4 py-1.5 text-xs font-medium text-[#5f432b] transition hover:bg-[#faf5ee] sm:text-[13px]"
             >
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded-full bg-brand-soft text-[10px] font-semibold text-brand">
-                LL
-              </span>
               <span className="hidden sm:inline">Sign in to lend or borrow</span>
               <span className="sm:hidden">Sign in</span>
             </Link>
@@ -71,8 +68,8 @@ export default function Navbar() {
 
           <Show when="signed-in">
             {me?.trustedLender && (
-              <span className="hidden items-center gap-1.5 rounded-full border border-emerald-200 bg-emerald-50/90 px-3 py-1 text-xs font-medium text-emerald-800 sm:inline-flex">
-                <ShieldCheck className="h-3.5 w-3.5" />
+              <span className="hidden items-center gap-1 rounded-full border border-emerald-200 bg-[#eaf6f0] px-2.5 py-0.5 text-[11px] font-medium text-[#1b6d4c] sm:inline-flex">
+                <ShieldCheck className="h-3 w-3" />
                 Trusted Lender
               </span>
             )}
@@ -81,15 +78,15 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* Thumb-friendly segmented pill navigation on mobile (< md) */}
+      {/* Thumb-friendly mobile navigation bar (< md) */}
       <div className="border-t border-line/70 bg-surface px-4 py-2 md:hidden">
         <nav
           aria-label="Mobile navigation"
-          className="mx-auto flex max-w-md items-center gap-1 rounded-full border border-line bg-canvas-alt p-1"
+          className="mx-auto flex max-w-sm items-center justify-around"
         >
-          {pillItem("/", pathname === "/", "Explore", true)}
-          {pillItem("/dashboard", pathname.startsWith("/dashboard"), "Dashboard", true)}
-          {pillItem("/admin", pathname.startsWith("/admin"), "Admin", true)}
+          {navLink("/", pathname === "/", "Explore")}
+          {navLink("/dashboard", pathname.startsWith("/dashboard"), "My Shed")}
+          {navLink("/admin", pathname.startsWith("/admin"), "Security")}
         </nav>
       </div>
     </header>
