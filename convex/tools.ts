@@ -5,6 +5,7 @@ import {
   requireOwnerOrAdmin,
   writeAuditLog,
 } from "./lib/auth";
+import { enforceRateLimit } from "./lib/rateLimit";
 import { sanitizeText } from "./lib/validation";
 import { toolCategoryValidator, toolConditionValidator } from "./schema";
 
@@ -111,6 +112,13 @@ export const create = mutation({
   },
   handler: async (ctx, args) => {
     const user = await requireCurrentUser(ctx);
+
+    await enforceRateLimit(ctx, {
+      userId: user._id,
+      scope: "tool.create",
+      maxRequests: 10,
+      windowMs: 60 * 60 * 1000,
+    });
 
     let name: string;
     let description: string;
