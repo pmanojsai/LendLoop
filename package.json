@@ -9,7 +9,7 @@
     "start": "next start",
     "lint": "eslint",
     "typecheck": "tsc --noEmit",
-    "test:unit": "node --experimental-strip-types --test tests/security.test.ts tests/n8n-workflows.test.ts tests/production.test.ts",
+    "test:unit": "node --experimental-strip-types --test tests/security.test.ts tests/n8n-workflows.test.ts tests/production.test.ts tests/rbac-and-lifecycle.test.ts",
     "test:webhooks": "node n8n/scripts/test-security.mjs",
     "audit:security": "node scripts/security-audit.mjs",
     "verify": "npm run lint && npm run test:unit && npm run audit:security",
