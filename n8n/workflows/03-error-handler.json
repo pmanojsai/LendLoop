@@ -1,0 +1,130 @@
+{
+  "name": "LendLoop - 03 Error Handler",
+  "nodes": [
+    {
+      "parameters": {},
+      "id": "error-trigger",
+      "name": "Workflow Error Trigger",
+      "type": "n8n-nodes-base.errorTrigger",
+      "typeVersion": 1,
+      "position": [220, 300]
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\nconst input = $input.first().json;\nconst workflowName = (input.workflow && input.workflow.name) || 'unknown-workflow';\nconst executionId = String((input.execution && input.execution.id) || 'unknown');\nconst errorMessage = String((input.execution && input.execution.error && input.execution.error.message) || 'Unknown workflow error');\n\nconsole.error('[LendLoop Workflow ERROR]', JSON.stringify({\n  workflowName,\n  executionId,\n  errorMessage,\n  occurredAt: new Date().toISOString()\n}));\n\nconst secret = $env.LENDLOOP_HMAC_SECRET;\nconst siteUrl = ($env.CONVEX_SITE_URL || '').replace(/\\/$/, '');\n\nconst reportPayload = {\n  workflowName,\n  executionId,\n  errorMessage\n};\nconst rawBody = JSON.stringify(reportPayload);\n\nif (!secret || !siteUrl) {\n  return [{ json: { canReport: false, reportPayload } }];\n}\n\nconst timestamp = String(Math.floor(Date.now() / 1000));\nconst signature = 'sha256=' + crypto\n  .createHmac('sha256', secret)\n  .update(`${timestamp}.${rawBody}`)\n  .digest('hex');\n\nreturn [{\n  json: {\n    canReport: true,\n    siteUrl,\n    timestamp,\n    signature,\n    rawBody\n  }\n}];"
+      },
+      "id": "format-sign-error",
+      "name": "Log & Sign Error Report",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 300]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-can-report",
+              "leftValue": "={{ $json.canReport }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "if-can-report",
+      "name": "Convex Configured?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [680, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "={{ $json.siteUrl }}/api/n8n/error-report",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "Content-Type",
+              "value": "application/json"
+            },
+            {
+              "name": "X-LendLoop-Timestamp",
+              "value": "={{ $json.timestamp }}"
+            },
+            {
+              "name": "X-LendLoop-Signature",
+              "value": "={{ $json.signature }}"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "string",
+        "body": "={{ $json.rawBody }}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "post-error-audit",
+      "name": "Persist Error to Convex Audit Log",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [920, 260],
+      "retryOnFail": true,
+      "maxTries": 3,
+      "waitBetweenTries": 2000
+    }
+  ],
+  "connections": {
+    "Workflow Error Trigger": {
+      "main": [
+        [
+          {
+            "node": "Log & Sign Error Report",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Log & Sign Error Report": {
+      "main": [
+        [
+          {
+            "node": "Convex Configured?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Convex Configured?": {
+      "main": [
+        [
+          {
+            "node": "Persist Error to Convex Audit Log",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        []
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all"
+  },
+  "tags": ["lendloop", "error-handling", "observability"]
+}
