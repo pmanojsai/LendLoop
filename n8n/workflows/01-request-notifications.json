@@ -1,0 +1,157 @@
+{
+  "name": "LendLoop - 01 Request Notifications",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lendloop-request-events",
+        "responseMode": "responseNode",
+        "options": {
+          "rawBody": true
+        }
+      },
+      "id": "webhook-request-events",
+      "name": "LendLoop Webhook",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 320],
+      "webhookId": "lendloop-request-events"
+    },
+    {
+      "parameters": {
+        "jsCode": "const crypto = require('crypto');\n\nconst item = $input.first();\nconst headers = item.json.headers || {};\nconst timestamp = String(headers['x-lendloop-timestamp'] || '');\nconst signature = String(headers['x-lendloop-signature'] || '');\nconst secret = $env.LENDLOOP_HMAC_SECRET;\n\nconst reject = (statusCode, error) => [{\n  json: { valid: false, statusCode, error }\n}];\n\nif (!secret) {\n  return reject(500, 'LENDLOOP_HMAC_SECRET is not configured in n8n.');\n}\nif (!/^\\d+$/.test(timestamp) || !signature.startsWith('sha256=')) {\n  return reject(401, 'Missing or malformed signature headers.');\n}\n\n// Replay protection: allow up to 5 minutes clock skew\nconst nowSec = Math.floor(Date.now() / 1000);\nif (Math.abs(nowSec - Number(timestamp)) > 300) {\n  return reject(401, 'Signature timestamp outside allowed 5-minute window.');\n}\n\n// Always verify against the raw request body bytes, never re-serialized JSON.\nlet rawBody = '';\nif (item.binary && item.binary.data && item.binary.data.data) {\n  rawBody = Buffer.from(item.binary.data.data, 'base64').toString('utf8');\n} else if (typeof item.json.rawBody === 'string') {\n  rawBody = item.json.rawBody;\n} else {\n  rawBody = JSON.stringify(item.json.body || {});\n}\n\nconst expected = 'sha256=' + crypto\n  .createHmac('sha256', secret)\n  .update(`${timestamp}.${rawBody}`)\n  .digest('hex');\n\nconst a = Buffer.from(signature.toLowerCase());\nconst b = Buffer.from(expected.toLowerCase());\nconst valid = a.length === b.length && crypto.timingSafeEqual(a, b);\n\nif (!valid) {\n  return reject(401, 'Invalid HMAC signature.');\n}\n\nconst payload = JSON.parse(rawBody);\nreturn [{\n  json: {\n    valid: true,\n    statusCode: 200,\n    event: {\n      idempotencyKey: payload.idempotencyKey,\n      loanId: payload.loanId,\n      eventType: payload.eventType,\n      toolName: payload.toolName,\n      toolCategory: payload.toolCategory,\n      status: payload.status,\n      startDate: payload.startDate,\n      endDate: payload.endDate,\n      recipientRole: payload.recipientRole,\n      recipientName: payload.recipientName,\n      recipientHint: payload.recipientHint\n    }\n  }\n}];"
+      },
+      "id": "verify-hmac-node",
+      "name": "Verify HMAC & Timestamp",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [460, 320]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-valid-sig",
+              "leftValue": "={{ $json.valid }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        }
+      },
+      "id": "if-signature-valid",
+      "name": "Signature Valid?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2,
+      "position": [680, 320]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ev = $json.event;\nconst messages = {\n  'loan.requested': `New borrow request for \"${ev.toolName}\" (${ev.startDate} to ${ev.endDate}).`,\n  'loan.approved': `Your request for \"${ev.toolName}\" (${ev.startDate} to ${ev.endDate}) was approved.`,\n  'loan.declined': `Your request for \"${ev.toolName}\" was declined.`,\n  'loan.cancelled': `Borrow request for \"${ev.toolName}\" was cancelled.`,\n  'loan.returned': `Loan for \"${ev.toolName}\" was marked as returned.`\n};\n\nconst notification = {\n  channel: 'mock-log',\n  toRole: ev.recipientRole,\n  toName: ev.recipientName,\n  toHint: ev.recipientHint,\n  eventType: ev.eventType,\n  loanId: ev.loanId,\n  message: messages[ev.eventType] || `Update on ${ev.toolName}: ${ev.status}`,\n  idempotencyKey: ev.idempotencyKey,\n  loggedAt: new Date().toISOString()\n};\n\n// Replace or chain this node with Slack/Discord/Email credential nodes in production.\nconsole.log('[LendLoop Notification]', JSON.stringify(notification));\n\nreturn [{ json: { ok: true, notification } }];"
+      },
+      "id": "format-log-notification",
+      "name": "Build & Log Notification",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [920, 220]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: true, idempotencyKey: $json.notification.idempotencyKey }) }}",
+        "options": {
+          "responseCode": 200
+        }
+      },
+      "id": "respond-ok",
+      "name": "Respond 200 OK",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [1160, 220]
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "={{ JSON.stringify({ ok: false, error: $json.error }) }}",
+        "options": {
+          "responseCode": "={{ $json.statusCode || 401 }}"
+        }
+      },
+      "id": "respond-unauthorized",
+      "name": "Respond 401 Rejected",
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.1,
+      "position": [920, 440]
+    }
+  ],
+  "connections": {
+    "LendLoop Webhook": {
+      "main": [
+        [
+          {
+            "node": "Verify HMAC & Timestamp",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Verify HMAC & Timestamp": {
+      "main": [
+        [
+          {
+            "node": "Signature Valid?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Signature Valid?": {
+      "main": [
+        [
+          {
+            "node": "Build & Log Notification",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 401 Rejected",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Build & Log Notification": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 OK",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1",
+    "saveDataErrorExecution": "all",
+    "saveDataSuccessExecution": "all"
+  },
+  "tags": ["lendloop", "security", "hmac"]
+}
