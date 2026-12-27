@@ -28,6 +28,7 @@ import {
 } from "@convex/lib/validation";
 import ConfirmDialog from "@/components/ConfirmDialog";
 import TiltCard from "@/components/TiltCard";
+import ToolDetailView, { type ToolDetailTarget } from "@/components/ToolDetailView";
 import ToastContainer, { type ToastMessage } from "@/components/Toast";
 import {
   AutomationTimeline,
@@ -82,11 +83,11 @@ export default function DashboardPage() {
   const [toolForm, setToolForm] = useState<ToolFormState>(EMPTY_FORM);
   const [submittingTool, setSubmittingTool] = useState(false);
 
-  // Borrow modal state
-  const [requestTarget, setRequestTarget] = useState<{
-    _id: Id<"tools">;
-    name: string;
-  } | null>(null);
+  // Full Screen 3 Tool Detail & Borrow Request state
+  const [requestTarget, setRequestTarget] = useState<
+    (ToolDetailTarget & { _id: Id<"tools"> }) | null
+  >(null);
+  const [requestConfirmed, setRequestConfirmed] = useState(false);
   const defaults = defaultStartAndEndDates();
   const [startDate, setStartDate] = useState(defaults.startDate);
   const [endDate, setEndDate] = useState(defaults.endDate);
@@ -201,9 +202,8 @@ export default function DashboardPage() {
         note: requestNote.trim() || undefined,
       });
       pushToast("success", `Borrow request sent for "${requestTarget.name}".`);
-      setRequestTarget(null);
+      setRequestConfirmed(true);
       setRequestNote("");
-      setActiveTab("my-requests");
     } catch (err) {
       pushToast("error", getErrorMessage(err));
     } finally {
@@ -353,8 +353,32 @@ export default function DashboardPage() {
 
         {/* Main Workspace Panel */}
         <section className="min-w-0 lg:col-span-9">
-          {/* BROWSE TOOLS */}
-          {activeTab === "browse" && (
+          {/* BROWSE TOOLS OR FULL TOOL DETAIL (Screen 3) */}
+          {activeTab === "browse" && requestTarget && (
+            <ToolDetailView
+              tool={requestTarget}
+              startDate={startDate}
+              endDate={endDate}
+              note={requestNote}
+              submitting={submittingRequest}
+              confirmed={requestConfirmed}
+              onStartDateChange={setStartDate}
+              onEndDateChange={setEndDate}
+              onNoteChange={setRequestNote}
+              onBack={() => {
+                setRequestTarget(null);
+                setRequestConfirmed(false);
+              }}
+              onSubmit={handleSubmitBorrowRequest}
+              onViewRequests={() => {
+                setRequestTarget(null);
+                setRequestConfirmed(false);
+                setActiveTab("my-requests");
+              }}
+            />
+          )}
+
+          {activeTab === "browse" && !requestTarget && (
             <div>
               <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
@@ -498,9 +522,18 @@ export default function DashboardPage() {
                           <button
                             type="button"
                             disabled={!tool.available}
-                            onClick={() =>
-                              setRequestTarget({ _id: tool._id, name: tool.name })
-                            }
+                            onClick={() => {
+                              setRequestConfirmed(false);
+                              setRequestTarget({
+                                _id: tool._id,
+                                name: tool.name,
+                                category: tool.category,
+                                condition: tool.condition,
+                                description: tool.description,
+                                ownerDisplayName: tool.ownerDisplayName,
+                                ownerTrustedLender: tool.ownerTrustedLender,
+                              });
+                            }}
                             className="btn-sheen rounded-xl bg-brand px-3.5 py-2 text-xs font-medium text-white transition hover:bg-brand-hover disabled:cursor-not-allowed disabled:bg-surface-muted disabled:text-muted cursor-pointer"
                           >
                             {tool.available ? "Request" : "Unavailable"}
@@ -992,95 +1025,6 @@ export default function DashboardPage() {
                   : toolForm.toolId
                     ? "Save changes"
                     : "Publish listing"}
-              </button>
-            </div>
-          </form>
-        </div>
-      )}
-
-      {/* Borrow Request Modal */}
-      {requestTarget && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/45 p-4 backdrop-blur-[2px]"
-          role="dialog"
-          aria-modal="true"
-        >
-          <form
-            onSubmit={handleSubmitBorrowRequest}
-            className="animate-modal-in max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-line bg-surface p-5 shadow-float sm:p-6"
-          >
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h2 className="text-lg font-semibold text-ink">
-                  Request to borrow
-                </h2>
-                <p className="text-sm text-muted">{requestTarget.name}</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setRequestTarget(null)}
-                className="rounded-lg p-1 text-muted hover:bg-surface-muted cursor-pointer"
-                aria-label="Close modal"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
-              <label className="block text-sm">
-                <span className="font-medium text-ink">Start date</span>
-                <input
-                  type="date"
-                  required
-                  value={startDate}
-                  onChange={(e) => setStartDate(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm focus:border-brand focus:outline-none"
-                />
-              </label>
-              <label className="block text-sm">
-                <span className="font-medium text-ink">End date</span>
-                <input
-                  type="date"
-                  required
-                  value={endDate}
-                  onChange={(e) => setEndDate(e.target.value)}
-                  className="mt-1.5 w-full rounded-xl border border-line bg-canvas px-3 py-2 text-sm focus:border-brand focus:outline-none"
-                />
-              </label>
-            </div>
-
-            <label className="mt-4 block text-sm">
-              <div className="flex justify-between">
-                <span className="font-medium text-ink">
-                  Note to owner{" "}
-                  <span className="font-normal text-muted">(optional)</span>
-                </span>
-                <span className="text-xs text-muted">{requestNote.length}/200</span>
-              </div>
-              <textarea
-                maxLength={200}
-                rows={2}
-                value={requestNote}
-                onChange={(e) => setRequestNote(e.target.value)}
-                placeholder="Quick context on what you're working on."
-                className="mt-1.5 w-full rounded-xl border border-line bg-canvas px-3.5 py-2 text-sm focus:border-brand focus:outline-none"
-              />
-            </label>
-
-            <div className="mt-6 flex justify-end gap-2">
-              <button
-                type="button"
-                onClick={() => setRequestTarget(null)}
-                className="rounded-xl border border-line px-4 py-2 text-sm font-medium text-muted hover:bg-surface-muted cursor-pointer"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={submittingRequest}
-                className="rounded-xl bg-brand px-5 py-2 text-sm font-medium text-white hover:bg-brand-hover disabled:opacity-60 cursor-pointer"
-              >
-                {submittingRequest ? "Sending…" : "Send request"}
               </button>
             </div>
           </form>
