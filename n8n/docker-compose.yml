@@ -3,8 +3,10 @@ services:
     image: docker.n8n.io/n8nio/n8n:latest
     container_name: lendloop-n8n
     restart: unless-stopped
+    security_opt:
+      - no-new-privileges:true
     ports:
-      - "5678:5678"
+      - "127.0.0.1:5678:5678"
     env_file:
       - .env
     environment:
@@ -17,7 +19,7 @@ services:
       # Required so Code nodes can verify/sign HMAC-SHA256 using Node crypto
       - NODE_FUNCTION_ALLOW_BUILTIN=crypto
       # Required so workflows read secrets from env vars (never hardcoded in JSON).
-      # See README "Production Changes" for moving to an external secret manager / credential nodes.
+      # In production, combine with external secrets injection (AWS Secrets Manager / Vault).
       - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
       # LendLoop integration env vars (supplied via n8n/.env, never committed)
       - CONVEX_SITE_URL=${CONVEX_SITE_URL}
@@ -25,3 +27,9 @@ services:
     volumes:
       - ./data:/home/node/.n8n
       - ./workflows:/workflows:ro
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:5678/healthz || exit 1"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 20s
