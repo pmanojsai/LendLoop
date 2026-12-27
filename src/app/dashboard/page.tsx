@@ -271,7 +271,7 @@ export default function DashboardPage() {
         {/* Left Sidebar (Desktop) */}
         <aside className="lg:col-span-3">
           <div className="sticky top-24 space-y-5">
-            <div className="rounded-2xl border border-line bg-surface p-5 shadow-card">
+            <div className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-line bg-surface p-4 shadow-card lg:block lg:p-5">
               <div className="flex items-center gap-3">
                 <AvatarInitials name={me.displayName} />
                 <div className="min-w-0">
@@ -284,7 +284,7 @@ export default function DashboardPage() {
                 </div>
               </div>
               {me.trustedLender && (
-                <div className="mt-3">
+                <div className="hidden lg:mt-3 lg:block">
                   <TrustedLenderBadge />
                 </div>
               )}
@@ -294,7 +294,7 @@ export default function DashboardPage() {
                   setToolForm(EMPTY_FORM);
                   setShowToolForm(true);
                 }}
-                className="mt-4 inline-flex w-full items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2.5 text-sm font-medium text-white shadow-sm transition hover:bg-brand-hover cursor-pointer"
+                className="inline-flex items-center justify-center gap-2 rounded-xl bg-brand px-4 py-2 text-xs font-medium text-white shadow-sm transition hover:bg-brand-hover sm:text-sm lg:mt-4 lg:w-full lg:py-2.5 cursor-pointer"
               >
                 <Plus className="h-4 w-4" />
                 List a tool
@@ -855,7 +855,7 @@ export default function DashboardPage() {
         >
           <form
             onSubmit={handleSaveTool}
-            className="animate-modal-in w-full max-w-lg rounded-2xl border border-line bg-surface p-6 shadow-float"
+            className="animate-modal-in max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-2xl border border-line bg-surface p-5 shadow-float sm:p-6"
           >
             <div className="flex items-start justify-between gap-2">
               <div>
@@ -894,7 +894,7 @@ export default function DashboardPage() {
               />
             </label>
 
-            <div className="mt-4 grid grid-cols-2 gap-3">
+            <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="block text-sm">
                 <span className="font-medium text-ink">Category</span>
                 <select
@@ -1007,7 +1007,7 @@ export default function DashboardPage() {
         >
           <form
             onSubmit={handleSubmitBorrowRequest}
-            className="animate-modal-in w-full max-w-md rounded-2xl border border-line bg-surface p-6 shadow-float"
+            className="animate-modal-in max-h-[90vh] w-full max-w-md overflow-y-auto rounded-2xl border border-line bg-surface p-5 shadow-float sm:p-6"
           >
             <div className="flex items-start justify-between gap-2">
               <div>
@@ -1026,7 +1026,7 @@ export default function DashboardPage() {
               </button>
             </div>
 
-            <div className="mt-5 grid grid-cols-2 gap-3">
+            <div className="mt-5 grid grid-cols-1 gap-3 sm:grid-cols-2">
               <label className="block text-sm">
                 <span className="font-medium text-ink">Start date</span>
                 <input
