@@ -18,6 +18,7 @@ import {
 import { api } from "@convex/_generated/api";
 import type { Id } from "@convex/_generated/dataModel";
 import ConfirmDialog from "@/components/ConfirmDialog";
+import TiltCard from "@/components/TiltCard";
 import ToastContainer, { type ToastMessage } from "@/components/Toast";
 import {
   AutomationTimeline,
@@ -190,26 +191,32 @@ export default function AdminPage() {
             tone: "bg-emerald-50 text-emerald-700",
             valueClass: "text-emerald-700",
           },
-        ].map((stat) => {
+        ].map((stat, idx) => {
           const Icon = stat.icon;
           return (
             <div
               key={stat.label}
-              className="rounded-2xl border border-line bg-surface p-5 shadow-card"
+              className="animate-rise"
+              style={{ animationDelay: `${idx * 60}ms` }}
             >
-              <div className="flex items-center justify-between">
-                <p className="text-xs font-medium text-muted">{stat.label}</p>
-                <span
-                  className={`flex h-8 w-8 items-center justify-center rounded-lg ${stat.tone}`}
-                >
-                  <Icon className="h-4 w-4" />
-                </span>
-              </div>
-              <p
-                className={`mt-2 text-3xl font-semibold tracking-tight ${stat.valueClass ?? "text-ink"}`}
+              <TiltCard
+                maxTilt={4}
+                className="rounded-2xl border border-line bg-surface p-5 shadow-card hover:border-brand/25"
               >
-                {stat.value}
-              </p>
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-medium text-muted">{stat.label}</p>
+                  <span
+                    className={`flex h-8 w-8 items-center justify-center rounded-lg ${stat.tone}`}
+                  >
+                    <Icon className="h-4 w-4" />
+                  </span>
+                </div>
+                <p
+                  className={`mt-2 text-3xl font-semibold tracking-tight ${stat.valueClass ?? "text-ink"}`}
+                >
+                  {stat.value}
+                </p>
+              </TiltCard>
             </div>
           );
         })}
