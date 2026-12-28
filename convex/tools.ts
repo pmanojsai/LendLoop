@@ -1,5 +1,6 @@
 import { ConvexError, v } from "convex/values";
 import { mutation, query } from "./_generated/server";
+import { internal } from "./_generated/api";
 import {
   requireCurrentUser,
   requireOwnerOrAdmin,
@@ -174,6 +175,19 @@ export const update = mutation({
       throw new ConvexError(err instanceof Error ? err.message : "Invalid input.");
     }
 
+    if (args.available) {
+      const toolLoans = await ctx.db
+        .query("loans")
+        .withIndex("by_tool", (q) => q.eq("toolId", args.toolId))
+        .collect();
+      const hasActiveLoan = toolLoans.some((loan) => loan.status === "approved");
+      if (hasActiveLoan) {
+        throw new ConvexError(
+          "Cannot mark this tool available while an approved loan is active. Mark the loan returned first."
+        );
+      }
+    }
+
     await ctx.db.patch(args.toolId, {
       name,
       category: args.category,
@@ -223,11 +237,20 @@ export const remove = mutation({
       );
     }
 
-    // Cancel any open pending requests so borrowers see a clear state.
+    // Cancel any open pending requests (and approved loans for admin removal)
+    // and dispatch cancellation notifications so borrowers are never left stranded.
     const now = Date.now();
     for (const loan of relatedLoans) {
-      if (loan.status === "pending" || (actor.role === "admin" && loan.status === "approved")) {
+      if (
+        loan.status === "pending" ||
+        (actor.role === "admin" && loan.status === "approved")
+      ) {
         await ctx.db.patch(loan._id, { status: "cancelled", updatedAt: now });
+        await ctx.scheduler.runAfter(0, internal.notifications.dispatchLoanEvent, {
+          loanId: loan._id,
+          eventType: "loan.cancelled",
+          idempotencyKey: `event:${loan._id}:cancelled:tool_removed`,
+        });
       }
     }
 
