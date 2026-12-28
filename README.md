@@ -47,20 +47,24 @@ flowchart LR
 ```text
 lendloop/
 ├── convex/
+│   ├── _generated/              # Committed Convex API & DataModel types (zero-setup typecheck)
 │   ├── auth.config.ts           # Clerk JWT issuer config
-│   ├── schema.ts                # users, tools, loans, automationEvents, auditLogs
+│   ├── schema.ts                # users, tools, loans, automationEvents, auditLogs, rateLimits
 │   ├── lib/
 │   │   ├── auth.ts              # requireCurrentUser, requireAdmin, requireOwnerOrAdmin, audit logging
-│   │   ├── hmac.ts              # Web Crypto HMAC-SHA256, 5-min replay window, constant-time compare
+│   │   ├── hmac.ts              # Dual-secret Web Crypto HMAC-SHA256, Svix verifier, replay defense
+│   │   ├── logger.ts            # Structured JSON logger with automatic PII/secret redaction
+│   │   ├── rateLimit.ts         # Fixed-window transactional rate limiter
 │   │   └── validation.ts        # Loan state machine, date/overlap checks, sanitization, email masking
 │   ├── users.ts                 # Safe user sync (never allows client role escalation) + admin controls
-│   ├── tools.ts                 # Strict public projection + owner/admin CRUD
-│   ├── loans.ts                 # State-machine transitions, overdue query, idempotent event writes
-│   ├── notifications.ts         # Outbound signed webhook action with exponential backoff retries
-│   ├── http.ts                  # Signed HTTP endpoints for n8n (raw body HMAC verification)
+│   ├── tools.ts                 # Strict public projection + owner/admin CRUD (rate-limited)
+│   ├── loans.ts                 # State-machine transitions, overdue query, idempotent event writes, replay
+│   ├── notifications.ts         # Outbound signed webhook action with correlation ID & backoff retries
+│   ├── http.ts                  # /api/health, signed n8n endpoints, Clerk Svix webhook
 │   └── seed.ts                  # Optional demo data + 1 overdue loan for testing
 ├── n8n/
-│   ├── docker-compose.yml       # Self-hosted n8n with env-injected secrets
+│   ├── docker-compose.yml       # Local self-hosted n8n with env-injected secrets
+│   ├── docker-compose.prod.yml  # Production PostgreSQL-backed n8n with pruning & healthchecks
 │   ├── .env.example             # Env var template for n8n
 │   ├── workflows/
 │   │   ├── 01-request-notifications.json
@@ -68,20 +72,33 @@ lendloop/
 │   │   └── 03-error-handler.json
 │   └── scripts/
 │       └── test-security.mjs    # Automated live HMAC, replay, and idempotency verification
+├── public/tools/                # Custom editorial tool illustrations
+├── scripts/
+│   └── security-audit.mjs       # Static security & secret-hygiene audit
 ├── src/
 │   ├── proxy.ts                 # Next.js 16 Clerk route guard (/dashboard, /admin)
 │   ├── app/
 │   │   ├── layout.tsx
-│   │   ├── page.tsx             # Public read-only tool board
-│   │   ├── dashboard/page.tsx   # Browse, My listings, My requests, Incoming requests
-│   │   └── admin/page.tsx       # Admin moderation, Trusted Lenders, audit logs
+│   │   ├── page.tsx             # Hero + telemetry card + read-only public catalog
+│   │   ├── sign-in/[[...sign-in]]/page.tsx
+│   │   ├── sign-up/[[...sign-up]]/page.tsx
+│   │   ├── dashboard/page.tsx   # My Shed: Browse, My listings, My requests, Incoming requests
+│   │   ├── admin/page.tsx       # Operations & Security Console
+│   │   ├── api/health/route.ts  # Next.js readiness probe
+│   │   ├── error.tsx / not-found.tsx / loading.tsx
 │   ├── components/
 │   │   ├── ConvexClientProvider.tsx
 │   │   ├── Navbar.tsx
+│   │   ├── ToolDetailView.tsx   # Split detail + borrow request + confirmation view
+│   │   ├── ConfirmDialog.tsx    # Accessible replacement for window.confirm
+│   │   ├── Toast.tsx
+│   │   ├── TiltCard.tsx / WorkflowDeck3D.tsx
 │   │   └── StatusBadges.tsx     # Badges + inline automation timeline
-│   └── lib/format.ts
-└── tests/
-    └── security.test.ts         # Node unit tests for HMAC, replay window, state machine, validation
+│   └── lib/
+│       ├── format.ts
+│       └── toolArt.ts
+├── Dockerfile                   # Multi-stage non-root standalone production image
+└── tests/                       # 31 unit, RBAC/lifecycle, production & n8n contract tests
 ```
 
 ---
@@ -208,11 +225,12 @@ No secrets are committed to Git or hardcoded inside exported workflow JSON files
 ### Unit Tests, n8n Contract Tests & Security Audit (no cloud credentials required)
 Tests HMAC signing, tampering rejection, 5-minute replay window, constant-time comparison, loan state machine, date validation, overlap checks, email masking, **cross-system n8n Code-node HMAC contracts**, and static security invariants:
 ```bash
-npm run verify          # runs lint + test:unit + audit:security
-npm run test:unit       # 18 unit & n8n workflow contract tests
-npm run audit:security  # 11 static security & secret-hygiene checks
+npm run verify          # runs lint + typecheck + test:unit + audit:security
+npm run typecheck       # tsc --noEmit (works out of the box with committed convex/_generated/)
+npm run test:unit       # 31 unit, RBAC/lifecycle & n8n workflow contract tests
+npm run audit:security  # 14 static security & secret-hygiene checks
 ```
-GitHub Actions (`.github/workflows/ci.yml`) runs `npm run lint`, `npm run test:unit`, and `npm run audit:security` automatically on every push and pull request.
+GitHub Actions (`.github/workflows/ci.yml`) runs `lint`, `typecheck`, `test:unit`, `audit:security`, and `next build` automatically on every push and pull request.
 
 ### Live Webhook Security Smoke Test
 Verifies missing signature (`401`), wrong HMAC (`401`), expired timestamp (`401`), valid signed GET (`200`), and duplicate idempotent POST (`deduplicated: true`) against your live Convex deployment:
