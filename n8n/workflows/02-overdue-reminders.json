@@ -160,5 +160,5 @@
     "saveDataErrorExecution": "all",
     "saveDataSuccessExecution": "all"
   },
-  "tags": ["lendloop", "reminders", "idempotent"]
+  "tags": []
 }
