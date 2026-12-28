@@ -265,9 +265,24 @@ export const scrubDeletedClerkUserInternal = internalMutation({
       .query("loans")
       .withIndex("by_borrower", (q) => q.eq("borrowerId", user._id))
       .collect();
+    let cancelledLoans = 0;
     for (const loan of borrowedPending) {
       if (loan.status === "pending") {
         await ctx.db.patch(loan._id, { status: "cancelled", updatedAt: now });
+        cancelledLoans += 1;
+      }
+    }
+
+    // Also cancel incoming pending requests on the deleted user's tools so
+    // neighbors are never stuck waiting on a removed account.
+    const ownedPending = await ctx.db
+      .query("loans")
+      .withIndex("by_owner", (q) => q.eq("ownerId", user._id))
+      .collect();
+    for (const loan of ownedPending) {
+      if (loan.status === "pending") {
+        await ctx.db.patch(loan._id, { status: "cancelled", updatedAt: now });
+        cancelledLoans += 1;
       }
     }
 
@@ -276,7 +291,10 @@ export const scrubDeletedClerkUserInternal = internalMutation({
       action: "user.pii_scrubbed_on_delete",
       targetType: "user",
       targetId: user._id,
-      metadata: { toolsDeactivated: userTools.length },
+      metadata: {
+        toolsDeactivated: userTools.length,
+        pendingLoansCancelled: cancelledLoans,
+      },
     });
 
     return { scrubbed: true };
