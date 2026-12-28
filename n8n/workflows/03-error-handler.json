@@ -126,5 +126,5 @@
     "executionOrder": "v1",
     "saveDataErrorExecution": "all"
   },
-  "tags": ["lendloop", "error-handling", "observability"]
+  "tags": []
 }
