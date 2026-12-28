@@ -77,10 +77,17 @@ export function isValidIsoDate(value: string): boolean {
 
 export function validateDateRange(
   startDate: string,
-  endDate: string
+  endDate: string,
+  options?: { disallowPastStart?: boolean; todayIso?: string }
 ): { ok: true } | { ok: false; error: string } {
   if (!isValidIsoDate(startDate) || !isValidIsoDate(endDate)) {
     return { ok: false, error: "Dates must use valid YYYY-MM-DD format." };
+  }
+  if (options?.disallowPastStart) {
+    const today = options.todayIso ?? todayUtcIso();
+    if (startDate < today) {
+      return { ok: false, error: "Start date cannot be in the past." };
+    }
   }
   if (endDate <= startDate) {
     return { ok: false, error: "End date must be after the start date." };
