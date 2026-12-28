@@ -108,8 +108,20 @@ export const requestLoan = mutation({
     if (tool.ownerId === borrower._id) {
       throw new ConvexError("You cannot borrow your own tool.");
     }
+    if (!tool.available) {
+      throw new ConvexError(
+        "This tool is currently unavailable for new borrow requests."
+      );
+    }
 
-    const dateCheck = validateDateRange(args.startDate, args.endDate);
+    const owner = await ctx.db.get(tool.ownerId);
+    if (!owner || owner.email.endsWith("@redacted.local")) {
+      throw new ConvexError("This tool listing is no longer active.");
+    }
+
+    const dateCheck = validateDateRange(args.startDate, args.endDate, {
+      disallowPastStart: true,
+    });
     if (!dateCheck.ok) {
       throw new ConvexError(dateCheck.error);
     }
