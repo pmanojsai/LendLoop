@@ -37,18 +37,18 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <ClerkProvider>
-      <html
-        lang="en"
-        className={`${inter.variable} ${newsreader.variable} ${jetbrainsMono.variable}`}
-      >
-        <body className="min-h-screen font-sans antialiased">
+    <html
+      lang="en"
+      className={`${inter.variable} ${newsreader.variable} ${jetbrainsMono.variable}`}
+    >
+      <body className="min-h-screen font-sans antialiased">
+        <ClerkProvider>
           <ConvexClientProvider>
             <Navbar />
             <main>{children}</main>
           </ConvexClientProvider>
-        </body>
-      </html>
-    </ClerkProvider>
+        </ClerkProvider>
+      </body>
+    </html>
   );
 }
