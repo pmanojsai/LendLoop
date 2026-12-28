@@ -153,5 +153,5 @@
     "saveDataErrorExecution": "all",
     "saveDataSuccessExecution": "all"
   },
-  "tags": ["lendloop", "security", "hmac"]
+  "tags": []
 }
