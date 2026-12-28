@@ -310,7 +310,11 @@ export default function DashboardPage() {
                     <button
                       key={item.id}
                       type="button"
-                      onClick={() => setActiveTab(item.id)}
+                      onClick={() => {
+                        setActiveTab(item.id);
+                        setRequestTarget(null);
+                        setRequestConfirmed(false);
+                      }}
                       className={`flex shrink-0 items-center justify-between gap-2 rounded-xl px-3.5 py-2.5 text-sm font-medium transition cursor-pointer ${
                         active
                           ? "bg-brand-soft text-brand"
