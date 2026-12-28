@@ -27,8 +27,17 @@ jobs:
       - name: ESLint
         run: npm run lint
 
+      - name: TypeScript Typecheck
+        run: npm run typecheck
+
       - name: Unit & n8n Contract Tests
         run: npm run test:unit
 
       - name: Static Security Audit
         run: npm run audit:security
+
+      - name: Production Build
+        run: npm run build
+        env:
+          NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY: ""
+          NEXT_PUBLIC_CONVEX_URL: ""
