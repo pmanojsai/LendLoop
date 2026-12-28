@@ -20,6 +20,7 @@ type WorkflowJson = {
     maxTries?: number;
   }>;
   settings?: Record<string, unknown>;
+  tags?: Array<{ id?: string; name?: string } | string>;
 };
 
 function loadWorkflow(fileName: string): WorkflowJson {
@@ -282,5 +283,26 @@ describe("n8n Workflow 03 — Error Handler", () => {
       secret: TEST_SECRET,
     });
     assert.equal(verify.ok, true);
+  });
+});
+
+describe("n8n workflow JSON import compatibility", () => {
+  it("uses object-shaped or empty tags arrays so n8n v1.x CLI import never fails", () => {
+    for (const file of [
+      "01-request-notifications.json",
+      "02-overdue-reminders.json",
+      "03-error-handler.json",
+    ]) {
+      const wf = loadWorkflow(file);
+      const tags = wf.tags ?? [];
+      assert.ok(Array.isArray(tags), `${file}: tags must be an array`);
+      for (const tag of tags) {
+        assert.equal(
+          typeof tag,
+          "object",
+          `${file}: plain string tags break n8n import:workflow (SQLITE_CONSTRAINT workflows_tags.tagId)`
+        );
+      }
+    }
   });
 });
