@@ -1,16 +1,35 @@
 import type { NextConfig } from "next";
 
+const isDev = process.env.NODE_ENV !== "production";
+const convexConnectOrigins = ["https://*.convex.cloud", "wss://*.convex.cloud"];
+if (isDev) {
+  convexConnectOrigins.push(
+    "http://127.0.0.1:3210",
+    "ws://127.0.0.1:3210",
+    "http://localhost:3210",
+    "ws://localhost:3210"
+  );
+}
+
+const scriptSrc = [
+  "'self'",
+  "'unsafe-inline'",
+  ...(isDev ? ["'unsafe-eval'"] : []),
+  "https://*.clerk.accounts.dev",
+  "https://*.clerk.com",
+].join(" ");
+
 const contentSecurityPolicy = [
   "default-src 'self'",
   "base-uri 'self'",
   "frame-ancestors 'none'",
   "object-src 'none'",
   // Clerk & Next.js require script/style allowances for auth UI & hydration
-  "script-src 'self' 'unsafe-inline' https://*.clerk.accounts.dev https://*.clerk.com",
+  `script-src ${scriptSrc}`,
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: https://img.clerk.com https://*.clerk.com",
   "font-src 'self' data:",
-  "connect-src 'self' https://*.convex.cloud wss://*.convex.cloud https://*.clerk.accounts.dev https://*.clerk.com",
+  `connect-src 'self' ${convexConnectOrigins.join(" ")} https://*.clerk.accounts.dev https://*.clerk.com`,
   "frame-src 'self' https://*.clerk.accounts.dev https://*.clerk.com",
   "worker-src 'self' blob:",
 ].join("; ");
