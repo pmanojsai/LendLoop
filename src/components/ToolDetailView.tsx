@@ -56,6 +56,7 @@ export default function ToolDetailView({
   onViewRequests: () => void;
 }) {
   const [hovered, setHovered] = useState(false);
+  const [todayIso] = useState(() => new Date().toISOString().slice(0, 10));
   const days = useMemo(() => computeDays(startDate, endDate), [startDate, endDate]);
 
   if (confirmed) {
@@ -169,6 +170,7 @@ export default function ToolDetailView({
               <input
                 type="date"
                 required
+                min={todayIso}
                 value={startDate}
                 onChange={(e) => onStartDateChange(e.target.value)}
                 className="rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
@@ -177,6 +179,7 @@ export default function ToolDetailView({
               <input
                 type="date"
                 required
+                min={startDate || todayIso}
                 value={endDate}
                 onChange={(e) => onEndDateChange(e.target.value)}
                 className="rounded-lg border border-line bg-surface px-3 py-2 text-sm text-ink focus:border-brand focus:outline-none"
