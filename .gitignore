@@ -20,8 +20,9 @@ coverage/
 .env.*.local
 n8n/.env
 
-# Local n8n data volume
+# Local n8n & Convex anonymous data volumes
 n8n/data/
+.convex/
 
 # OS / Editor
 .DS_Store
