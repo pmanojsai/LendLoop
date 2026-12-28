@@ -120,6 +120,20 @@ describe("Loan state machine & validation rules", () => {
     assert.equal(validateDateRange("2026-12-05", "2026-12-05").ok, false);
     assert.equal(validateDateRange("2026-12-10", "2026-12-05").ok, false);
     assert.equal(validateDateRange("2026-01-01", "2026-05-01").ok, false);
+    assert.equal(
+      validateDateRange("2026-12-27", "2026-12-30", {
+        disallowPastStart: true,
+        todayIso: "2026-12-28",
+      }).ok,
+      false
+    );
+    assert.equal(
+      validateDateRange("2026-12-28", "2026-12-30", {
+        disallowPastStart: true,
+        todayIso: "2026-12-28",
+      }).ok,
+      true
+    );
   });
 
   it("detects overlapping date ranges and overdue status", () => {
