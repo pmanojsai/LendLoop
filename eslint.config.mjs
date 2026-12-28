@@ -5,7 +5,7 @@ const eslintConfig = [
   ...nextVitals,
   ...nextTs,
   {
-    ignores: [".next/**", "convex/_generated/**", "node_modules/**"],
+    ignores: [".next/**", ".convex/**", "convex/_generated/**", "n8n/data/**", "node_modules/**"],
   },
 ];
 
